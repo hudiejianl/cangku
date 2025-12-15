@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shujuku.cangku.mapper.OutboundItemMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="OutboundItemResultMap" type="com.shujuku.cangku.entity.OutboundItem">
+        <id property="id" column="item_id"/>
+        <result property="orderId" column="order_id"/>
+        <result property="quantity" column="quantity"/>
+        <result property="remark" column="item_remark"/>
+        <result property="createTime" column="item_create_time"/>
+        <!-- 嵌套 -->
+        <association property="material" javaType="com.shujuku.cangku.entity.Material">
+            <id property="id" column="material_id"/>
+            <result property="code" column="material_code"/>
+            <result property="name" column="material_name"/>
+        </association>
+    </resultMap>
+
+    <!-- 根据出库单ID查询明细列表 -->
+    <select id="selectByOrderId" resultMap="OutboundItemResultMap">
+        SELECT
+            oi.id AS item_id,
+            oi.order_id,
+            oi.material_id,
+            oi.quantity,
+            oi.remark AS item_remark,
+            oi.create_time AS item_create_time,
+            m.code AS material_code,
+            m.name AS material_name
+        FROM outbound_item oi
+        LEFT JOIN material m ON oi.material_id = m.id
+        WHERE oi.order_id = #{orderId}
+        ORDER BY oi.id
+    </select>
+
+    <!-- 批量插入出库单明细 -->
+    <insert id="batchInsert">
+        INSERT INTO outbound_item (order_id, material_id, quantity, remark)
+        VALUES
+        <foreach collection="items" item="item" separator=",">
+            (#{item.orderId}, #{item.material.id}, #{item.quantity}, #{item.remark})
+        </foreach>
+    </insert>
+
+</mapper>

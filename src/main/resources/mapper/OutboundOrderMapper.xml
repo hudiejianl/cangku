@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shujuku.cangku.mapper.OutboundOrderMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="OutboundOrderResultMap" type="com.shujuku.cangku.entity.OutboundOrder">
+        <id property="id" column="id"/>
+        <result property="orderNo" column="order_no"/>
+        <result property="warehouseId" column="warehouse_id"/>
+        <result property="type" column="type"/>
+        <result property="department" column="department"/>
+        <result property="recipient" column="recipient"/>
+        <result property="status" column="status"/>
+        <result property="operator" column="operator"/>
+        <result property="outboundTime" column="outbound_time"/>
+        <result property="remark" column="remark"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <!-- 出库单详情结果映射（包含明细） -->
+    <resultMap id="OutboundOrderDetailResultMap" type="com.shujuku.cangku.entity.OutboundOrder" extends="OutboundOrderResultMap">
+        <collection property="items" ofType="com.shujuku.cangku.entity.OutboundItem">
+            <id property="id" column="item_id"/>
+            <result property="orderId" column="order_id"/>
+            <result property="quantity" column="quantity"/>
+            <result property="remark" column="item_remark"/>
+            <result property="createTime" column="item_create_time"/>
+            <!-- 嵌套 -->
+            <association property="material" javaType="com.shujuku.cangku.entity.Material">
+                <id property="id" column="material_id"/>
+                <result property="code" column="material_code"/>
+                <result property="name" column="material_name"/>
+            </association>
+        </collection>
+    </resultMap>
+
+    <!-- 分页查询出库单列表 -->
+    <select id="selectOutboundOrderPage" resultMap="OutboundOrderResultMap">
+        SELECT
+            oo.id,
+            oo.order_no,
+            oo.warehouse_id,
+            oo.type,
+            oo.department,
+            oo.recipient,
+            oo.status,
+            oo.operator,
+            oo.outbound_time,
+            oo.remark,
+            oo.create_time,
+            oo.update_time
+        FROM outbound_order oo
+        <where>
+            <if test="warehouseId != null">
+                AND oo.warehouse_id = #{warehouseId}
+            </if>
+            <if test="status != null">
+                AND oo.status = #{status}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND DATE(oo.create_time) &gt;= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND DATE(oo.create_time) &lt;= #{endDate}
+            </if>
+        </where>
+        ORDER BY oo.create_time DESC
+    </select>
+
+    <!-- 查询出库单详情（关联明细表） -->
+    <select id="selectOutboundOrderDetail" resultMap="OutboundOrderDetailResultMap">
+        SELECT
+            oo.id,
+            oo.order_no,
+            oo.warehouse_id,
+            oo.type,
+            oo.department,
+            oo.recipient,
+            oo.status,
+            oo.operator,
+            oo.outbound_time,
+            oo.remark,
+            oo.create_time,
+            oo.update_time,
+            oi.id AS item_id,
+            oi.order_id,
+            oi.material_id,
+            m.code AS material_code,
+            m.name AS material_name,
+            oi.quantity,
+            oi.remark AS item_remark,
+            oi.create_time AS item_create_time
+        FROM outbound_order oo
+        LEFT JOIN outbound_item oi ON oo.id = oi.order_id
+        LEFT JOIN material m ON oi.material_id = m.id
+        WHERE oo.id = #{id}
+    </select>
+
+    <!-- 搜索出库单 -->
+    <select id="searchOutboundOrder" resultMap="OutboundOrderResultMap">
+        SELECT
+            oo.id,
+            oo.order_no,
+            oo.warehouse_id,
+            oo.type,
+            oo.department,
+            oo.recipient,
+            oo.status,
+            oo.operator,
+            oo.outbound_time,
+            oo.remark,
+            oo.create_time,
+            oo.update_time
+        FROM outbound_order oo
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (oo.order_no LIKE CONCAT('%', #{keyword}, '%')
+                OR oo.operator LIKE CONCAT('%', #{keyword}, '%')
+                OR oo.recipient LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="warehouseId != null">
+                AND oo.warehouse_id = #{warehouseId}
+            </if>
+            <if test="type != null and type != ''">
+                AND oo.type = #{type}
+            </if>
+            <if test="department != null and department != ''">
+                AND oo.department = #{department}
+            </if>
+            <if test="status != null">
+                AND oo.status = #{status}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND DATE(oo.create_time) &gt;= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND DATE(oo.create_time) &lt;= #{endDate}
+            </if>
+        </where>
+        ORDER BY oo.create_time DESC
+    </select>
+
+</mapper>

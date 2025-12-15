@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shujuku.cangku.mapper.InboundItemMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="InboundItemResultMap" type="com.shujuku.cangku.entity.InboundItem">
+        <id property="id" column="id"/>
+        <result property="orderId" column="order_id"/>
+        <result property="quantity" column="quantity"/>
+        <result property="price" column="price"/>
+        <result property="amount" column="amount"/>
+        <result property="productionDate" column="production_date"/>
+        <result property="expiryDate" column="expiry_date"/>
+        <result property="remark" column="remark"/>
+        <result property="createTime" column="create_time"/>
+        <!-- 嵌套物资对象 -->
+        <association property="material" javaType="com.shujuku.cangku.entity.Material">
+            <id property="id" column="material_id"/>
+            <result property="code" column="material_code"/>
+            <result property="name" column="material_name"/>
+            <result property="category" column="material_category"/>
+        </association>
+    </resultMap>
+
+    <!-- 根据入库单ID查询明细列表 -->
+    <select id="selectByOrderId" resultMap="InboundItemResultMap">
+        SELECT
+            ii.id,
+            ii.order_id,
+            ii.material_id,
+            ii.quantity,
+            ii.price,
+            ii.amount,
+            ii.production_date,
+            ii.expiry_date,
+            ii.remark,
+            ii.create_time,
+            m.code AS material_code,
+            m.name AS material_name,
+            m.category AS material_category
+        FROM inbound_item ii
+        LEFT JOIN material m ON ii.material_id = m.id
+        WHERE ii.order_id = #{orderId}
+        ORDER BY ii.id
+    </select>
+
+    <!-- 批量插入入库单明细 -->
+    <insert id="batchInsert">
+        INSERT INTO inbound_item (order_id, material_id, quantity, price, amount, production_date, expiry_date, remark)
+        VALUES
+        <foreach collection="items" item="item" separator=",">
+            (#{item.orderId}, #{item.material.id}, #{item.quantity}, #{item.price}, #{item.amount}, #{item.productionDate}, #{item.expiryDate}, #{item.remark})
+        </foreach>
+    </insert>
+
+</mapper>

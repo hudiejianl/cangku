@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shujuku.cangku.mapper.InventoryMapper">
+
+    <!-- 结果映射 - 基础实体 -->
+    <resultMap id="InventoryResultMap" type="com.shujuku.cangku.entity.Inventory">
+        <id property="id" column="id"/>
+        <result property="warehouseId" column="warehouse_id"/>
+        <result property="materialId" column="material_id"/>
+        <result property="quantity" column="quantity"/>
+        <result property="location" column="location"/>
+        <result property="lastInboundTime" column="last_inbound_time"/>
+        <result property="lastOutboundTime" column="last_outbound_time"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <!-- 结果映射 - 视图对象（包含关联字段） -->
+    <resultMap id="InventoryVOResultMap" type="com.shujuku.cangku.vo.InventoryVO">
+        <id property="id" column="id"/>
+        <result property="warehouseId" column="warehouse_id"/>
+        <result property="warehouseName" column="warehouse_name"/>
+        <result property="materialId" column="material_id"/>
+        <result property="materialCode" column="material_code"/>
+        <result property="materialName" column="material_name"/>
+        <result property="category" column="category"/>
+        <result property="quantity" column="quantity"/>
+        <result property="location" column="location"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <!-- 分页查询库存列表（关联仓库和物资表） -->
+    <select id="selectInventoryPage" resultMap="InventoryVOResultMap">
+        SELECT
+            i.id,
+            i.warehouse_id,
+            w.name AS warehouse_name,
+            i.material_id,
+            m.code AS material_code,
+            m.name AS material_name,
+            m.category,
+            i.quantity,
+            i.location,
+            i.update_time
+        FROM inventory i
+        LEFT JOIN warehouse w ON i.warehouse_id = w.id
+        LEFT JOIN material m ON i.material_id = m.id
+        <where>
+            <if test="warehouseId != null">
+                AND i.warehouse_id = #{warehouseId}
+            </if>
+            <if test="materialId != null">
+                AND i.material_id = #{materialId}
+            </if>
+        </where>
+        ORDER BY i.update_time DESC
+    </select>
+
+    <!-- 搜索库存（关联仓库和物资表） -->
+    <select id="searchInventory" resultMap="InventoryVOResultMap">
+        SELECT
+            i.id,
+            i.warehouse_id,
+            w.name AS warehouse_name,
+            i.material_id,
+            m.code AS material_code,
+            m.name AS material_name,
+            m.category,
+            i.quantity,
+            i.location,
+            i.update_time
+        FROM inventory i
+        LEFT JOIN warehouse w ON i.warehouse_id = w.id
+        LEFT JOIN material m ON i.material_id = m.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (w.name LIKE CONCAT('%', #{keyword}, '%')
+                OR m.name LIKE CONCAT('%', #{keyword}, '%')
+                OR m.code LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="warehouseId != null">
+                AND i.warehouse_id = #{warehouseId}
+            </if>
+            <if test="category != null and category != ''">
+                AND m.category = #{category}
+            </if>
+            <if test="minQuantity != null">
+                AND i.quantity &gt;= #{minQuantity}
+            </if>
+            <if test="maxQuantity != null">
+                AND i.quantity &lt;= #{maxQuantity}
+            </if>
+        </where>
+        ORDER BY i.update_time DESC
+    </select>
+
+</mapper>

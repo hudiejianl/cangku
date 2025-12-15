@@ -1,0 +1,69 @@
+仓库管理系统测试数据合并说明
+================================
+
+由于测试数据文件较大，已分为4个部分：
+
+1. test_data_part1.sql - 用户、仓库、物资数据（73行）
+2. test_data_part2.sql - 库存数据（98行）
+3. test_data_part3.sql - 入库单及明细数据（194行）
+4. test_data_part4.sql - 出库单及明细数据（260行）
+
+合并方法：
+=========
+
+⚠️ 重要：必须按以下顺序执行，否则会出现外键约束错误！
+
+方法一：使用数据库工具（推荐）
+-------------------------------
+使用 Navicat、DBeaver、MySQL Workbench 等工具：
+1. 连接到数据库
+2. 先执行 database.sql（创建表结构）
+3. 依次执行以下测试数据文件：
+   ① test_data_part1.sql（用户、仓库、物资 - 必须第一个执行）
+   ② test_data_part2.sql（库存数据）
+   ③ test_data_part3.sql（入库单数据）
+   ④ test_data_part4.sql（出库单数据）
+
+方法二：使用命令行
+------------------
+在项目目录下执行：
+
+Windows CMD:
+type test_data_part1.sql test_data_part2.sql test_data_part3.sql test_data_part4.sql > test_data_all.sql
+mysql -u root -p cangku < test_data_all.sql
+
+Windows PowerShell:
+Get-Content test_data_part1.sql, test_data_part2.sql, test_data_part3.sql, test_data_part4.sql | Set-Content test_data_all.sql
+mysql -u root -p cangku < test_data_all.sql
+
+Linux/Mac:
+cat test_data_part1.sql test_data_part2.sql test_data_part3.sql test_data_part4.sql > test_data_all.sql
+mysql -u root -p cangku < test_data_all.sql
+
+方法三：直接执行（推荐用于首次导入）
+------------------------------------
+# 先创建表结构
+mysql -u root -p < database.sql
+
+# 再按顺序导入测试数据
+mysql -u root -p cangku < test_data_part1.sql
+mysql -u root -p cangku < test_data_part2.sql
+mysql -u root -p cangku < test_data_part3.sql
+mysql -u root -p cangku < test_data_part4.sql
+
+注意事项：
+=========
+1. ⚠️ 必须先执行 database.sql 创建表结构
+2. ⚠️ 必须按 part1 → part2 → part3 → part4 的顺序执行
+3. 所有用户密码统一为：password123
+4. database.sql 会删除已有数据库，请谨慎使用
+5. 如需重新导入，重新执行 database.sql 即可
+
+数据统计：
+=========
+- 用户：6个
+- 仓库：6个
+- 物资：30种
+- 库存记录：87条
+- 入库单：31个（含明细80条）
+- 出库单：35个（含明细115条）
